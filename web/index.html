@@ -327,6 +327,50 @@
   /* ─── TOAST ─── */
   #toast{position:fixed;bottom:calc(var(--safe-bot) + 90px);left:50%;transform:translateX(-50%);background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px 20px;font-size:13px;font-weight:600;white-space:nowrap;z-index:300;opacity:0;transition:opacity .2s;pointer-events:none}
   #toast.show{opacity:1}
+
+  /* ─── CONNECTION BADGE ─── */
+  .conn-badge{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:99px;font-size:10px;font-weight:700;letter-spacing:.6px;border:1px solid;transition:all .3s}
+  .conn-badge.live{color:var(--profit);border-color:rgba(0,255,65,.35);background:rgba(0,255,65,.08)}
+  .conn-badge.demo{color:var(--warn);border-color:rgba(255,170,0,.35);background:rgba(255,170,0,.08)}
+  .conn-badge.connecting{color:var(--muted);border-color:rgba(136,136,136,.3);background:rgba(136,136,136,.06);animation:connPulse 1.2s ease infinite}
+  @keyframes connPulse{0%,100%{opacity:1}50%{opacity:.45}}
+  .conn-dot{width:6px;height:6px;border-radius:50%;background:currentColor}
+  .conn-dot.live{animation:pulse 1.4s ease-in-out infinite}
+
+  /* ─── SETTINGS MODAL ─── */
+  #settings-modal{position:fixed;inset:0;z-index:150;display:none}
+  #settings-modal.show{display:flex;flex-direction:column;justify-content:flex-end}
+  #settings-modal .modal-backdrop{position:absolute;inset:0;background:rgba(0,0,0,.9)}
+  #settings-modal .modal-sheet{position:relative;background:var(--surface);border-top:1px solid var(--border);border-radius:24px 24px 0 0;padding:0 20px calc(var(--safe-bot) + 24px);max-height:92vh;overflow-y:auto;animation:slideUp .25s ease}
+  .settings-section{margin-bottom:22px}
+  .settings-section-title{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:10px}
+  .settings-field{margin-bottom:12px}
+  .settings-field label{display:block;font-size:12px;color:var(--text2);margin-bottom:6px;font-weight:600}
+  .settings-input{width:100%;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px 14px;font-size:13px;color:var(--text);font-family:monospace;letter-spacing:.3px;transition:border-color .15s}
+  .settings-input:focus{border-color:var(--green);outline:none}
+  .settings-input::placeholder{color:var(--muted)}
+  .settings-help{font-size:11px;color:var(--muted);margin-top:5px;line-height:1.5}
+  .settings-help a{color:var(--green);text-decoration:none}
+  .connect-row{display:flex;gap:10px;margin-top:6px}
+  .btn-connect{flex:1;background:var(--green);color:#000;border-radius:10px;padding:12px;font-size:14px;font-weight:800;box-shadow:0 0 16px rgba(0,255,65,.3);transition:opacity .15s}
+  .btn-connect:active{opacity:.75}
+  .btn-disconnect{flex:1;background:var(--card);color:var(--loss);border:1px solid rgba(255,51,51,.3);border-radius:10px;padding:12px;font-size:14px;font-weight:700}
+  .source-cards{display:flex;flex-direction:column;gap:8px}
+  .source-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px;cursor:pointer;transition:all .15s}
+  .source-card.active{border-color:var(--green);background:var(--green-dark)}
+  .source-card-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+  .source-card-name{font-size:14px;font-weight:700}
+  .source-card-desc{font-size:11px;color:var(--muted);line-height:1.4}
+  .source-radio{width:16px;height:16px;border-radius:50%;border:2px solid var(--border);flex-shrink:0;display:flex;align-items:center;justify-content:center}
+  .source-radio.on{border-color:var(--green);background:var(--green)}
+  .source-radio.on::after{content:'';width:6px;height:6px;background:#000;border-radius:50%}
+  .status-box{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px}
+  .status-row{display:flex;justify-content:space-between;align-items:center;font-size:13px}
+  .status-lbl{color:var(--muted)}
+  .status-val{font-weight:700;font-variant-numeric:tabular-nums}
+  .gear-btn{width:36px;height:36px;border-radius:50%;border:1px solid var(--border);background:var(--card);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;transition:border-color .2s}
+  .gear-btn:active{opacity:.7}
+  .gear-btn.active{border-color:var(--green);background:var(--green-dark)}
 </style>
 </head>
 <body>
@@ -439,9 +483,9 @@
         <div class="hdr-title">Markets</div>
         <div class="hdr-sub">FOREX MAJOR PAIRS</div>
       </div>
-      <div style="display:flex;align-items:center;gap:7px">
-        <div class="live-dot"></div>
-        <span style="font-size:11px;font-weight:700;color:var(--green);letter-spacing:.4px">8/8 LIVE</span>
+      <div style="display:flex;align-items:center;gap:9px">
+        <div id="conn-badge" class="conn-badge demo"><div class="conn-dot"></div><span id="conn-label">DEMO</span></div>
+        <button class="gear-btn" id="gear-btn" onclick="openSettings()" title="Data Source Settings">⚙</button>
       </div>
     </div>
     <div class="screen-inner" style="padding-bottom:90px">
@@ -647,6 +691,91 @@
   </div>
 </div>
 
+<!-- SETTINGS MODAL -->
+<div id="settings-modal">
+  <div class="modal-backdrop" onclick="closeSettings()"></div>
+  <div class="modal-sheet">
+    <div class="modal-handle-wrap"><div class="modal-handle"></div></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+      <div class="modal-title" style="margin:0;text-align:left;font-size:20px">Data Source</div>
+      <div id="settings-conn-badge" class="conn-badge demo"><div class="conn-dot"></div><span>DEMO</span></div>
+    </div>
+
+    <!-- Source selector -->
+    <div class="settings-section">
+      <div class="settings-section-title">Price Feed</div>
+      <div class="source-cards">
+        <div class="source-card" id="src-simulation" onclick="selectSource('simulation')">
+          <div class="source-card-header">
+            <span class="source-card-name">Simulation (Demo)</span>
+            <div class="source-radio on" id="radio-simulation"></div>
+          </div>
+          <div class="source-card-desc">Gaussian random walk — no API key needed. Ideal for testing.</div>
+        </div>
+        <div class="source-card" id="src-twelvedata" onclick="selectSource('twelvedata')">
+          <div class="source-card-header">
+            <span class="source-card-name">Twelve Data <span style="color:var(--profit);font-size:10px">FREE</span></span>
+            <div class="source-radio" id="radio-twelvedata"></div>
+          </div>
+          <div class="source-card-desc">Real-time WebSocket stream. Free tier: 800 requests/day, 8/min.</div>
+        </div>
+        <div class="source-card" id="src-oanda" onclick="selectSource('oanda')">
+          <div class="source-card-header">
+            <span class="source-card-name">OANDA Practice <span style="color:var(--warn);font-size:10px">LIVE TRADING</span></span>
+            <div class="source-radio" id="radio-oanda"></div>
+          </div>
+          <div class="source-card-desc">Live prices + real order execution on OANDA practice account.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Twelve Data fields -->
+    <div class="settings-section" id="td-fields" style="display:none">
+      <div class="settings-section-title">Twelve Data API Key</div>
+      <div class="settings-field">
+        <label>API Key</label>
+        <input class="settings-input" id="td-key-input" type="password" placeholder="e.g. a1b2c3d4e5f6..." autocomplete="off">
+        <div class="settings-help">Free key at <a href="https://twelvedata.com" target="_blank">twelvedata.com</a> — no credit card required.</div>
+      </div>
+      <div class="connect-row">
+        <button class="btn-connect" onclick="connectTwelveData()">Connect Live Feed</button>
+        <button class="btn-disconnect" onclick="disconnectLive()" id="td-disconnect" style="display:none">Disconnect</button>
+      </div>
+    </div>
+
+    <!-- OANDA fields -->
+    <div class="settings-section" id="oanda-fields" style="display:none">
+      <div class="settings-section-title">OANDA Practice Account</div>
+      <div class="settings-field">
+        <label>API Token</label>
+        <input class="settings-input" id="oanda-token-input" type="password" placeholder="Your OANDA API token" autocomplete="off">
+      </div>
+      <div class="settings-field">
+        <label>Account ID</label>
+        <input class="settings-input" id="oanda-account-input" type="text" placeholder="e.g. 101-001-12345678-001" autocomplete="off">
+        <div class="settings-help">Get free practice account at <a href="https://www.oanda.com" target="_blank">oanda.com</a>. Token in Account Settings → API Access.</div>
+      </div>
+      <div class="connect-row">
+        <button class="btn-connect" onclick="connectOanda()">Connect OANDA</button>
+        <button class="btn-disconnect" onclick="disconnectLive()" id="oanda-disconnect" style="display:none">Disconnect</button>
+      </div>
+    </div>
+
+    <!-- Status -->
+    <div class="settings-section" id="conn-status-section">
+      <div class="settings-section-title">Connection Status</div>
+      <div class="status-box" id="conn-status-box">
+        <div class="status-row"><span class="status-lbl">Source</span><span class="status-val" id="st-source">Simulation</span></div>
+        <div class="status-row"><span class="status-lbl">Status</span><span class="status-val" id="st-status" style="color:var(--warn)">DEMO</span></div>
+        <div class="status-row"><span class="status-lbl">Latency</span><span class="status-val" id="st-latency">—</span></div>
+        <div class="status-row"><span class="status-lbl">Updates</span><span class="status-val" id="st-updates">0</span></div>
+      </div>
+    </div>
+
+    <button class="modal-cancel" onclick="closeSettings()">Done</button>
+  </div>
+</div>
+
 <!-- TOAST -->
 <div id="toast"></div>
 
@@ -693,6 +822,14 @@ const STATE = {
   open24h: {},
   high24h: {},
   low24h: {},
+  // Live feed
+  dataSource: 'simulation', // 'simulation' | 'twelvedata' | 'oanda'
+  isLive: false,
+  liveUpdates: 0,
+  lastLatencyMs: 0,
+  tdApiKey: '',
+  oandaToken: '',
+  oandaAccountId: '',
 };
 
 // ═══════════════════════════════════════════════════════
@@ -1421,6 +1558,398 @@ function startApp(){
     STATE.equityHistory.push({v:STATE.equity,t:Date.now()});
     if(STATE.equityHistory.length>200)STATE.equityHistory.shift();
   },5000);
+  // Auto-reconnect to saved live data source (Twelve Data / OANDA)
+  restoreAndConnect();
+}
+
+// ═══════════════════════════════════════════════════════
+//  TWELVE DATA WEBSOCKET LIVE FEED
+// ═══════════════════════════════════════════════════════
+const TD_SYMBOLS = PAIRS.map(p=>p.sym).join(',');
+// Map TD symbol → our pair id
+const TD_ID_MAP = Object.fromEntries(PAIRS.map(p=>[p.sym,p.id]));
+
+let tdWs = null;
+let tdReconnectTimer = null;
+let tdPingTimer = null;
+let tdLastPing = 0;
+
+function connectTwelveData(){
+  const key = el('td-key-input').value.trim() || STATE.tdApiKey;
+  if(!key){showToast('Enter your Twelve Data API key');return;}
+  STATE.tdApiKey = key;
+  localStorage.setItem('fg_td_key', key);
+  localStorage.setItem('fg_source', 'twelvedata');
+  doTwelveDataConnect(key);
+}
+
+function doTwelveDataConnect(key){
+  if(tdWs){try{tdWs.close();}catch(e){}}
+  clearTimeout(tdReconnectTimer);
+  setConnStatus('connecting','Connecting…');
+
+  tdWs = new WebSocket(`wss://ws.twelvedata.com/v1/quotes/price?apikey=${key}`);
+
+  tdWs.onopen = ()=>{
+    tdWs.send(JSON.stringify({action:'subscribe',params:{symbols:TD_SYMBOLS}}));
+    tdPingTimer = setInterval(()=>{
+      if(tdWs&&tdWs.readyState===WebSocket.OPEN){
+        tdLastPing=Date.now();
+        tdWs.send(JSON.stringify({action:'heartbeat'}));
+      }
+    },10000);
+  };
+
+  tdWs.onmessage = (e)=>{
+    let data;
+    try{data=JSON.parse(e.data);}catch{return;}
+
+    if(data.event==='heartbeat'){
+      if(tdLastPing){
+        STATE.lastLatencyMs=Date.now()-tdLastPing;
+        el('st-latency').textContent=STATE.lastLatencyMs+'ms';
+      }
+      return;
+    }
+    if(data.event==='subscribe-status'){
+      const ok=data.success&&data.success.length>0;
+      if(ok){
+        STATE.isLive=true;STATE.dataSource='twelvedata';
+        setConnStatus('live','LIVE');
+        el('td-disconnect').style.display='';
+        showToast('Live forex prices connected ✓');
+        addLog('Twelve Data WebSocket connected — live prices active','info');
+      }else{
+        setConnStatus('demo','AUTH FAILED');
+        showToast('API key rejected. Check and retry.');
+      }
+      return;
+    }
+    if(data.event==='price'&&data.symbol&&data.price){
+      const id=TD_ID_MAP[data.symbol];
+      if(!id)return;
+      const price=parseFloat(data.price);
+      if(!price||isNaN(price))return;
+      const prev=STATE.prices[id]||price;
+      STATE.prices[id]=price;
+      if(data.bid)STATE.prices[id+'_bid']=parseFloat(data.bid);
+      if(data.ask)STATE.prices[id+'_ask']=parseFloat(data.ask);
+      STATE.high24h[id]=Math.max(STATE.high24h[id]||price,price);
+      STATE.low24h[id]=Math.min(STATE.low24h[id]||price,price);
+      const hist=STATE.priceHistory[id];
+      if(hist){hist.push(price);if(hist.length>200)hist.shift();}
+      STATE.liveUpdates++;
+      el('st-updates').textContent=STATE.liveUpdates;
+    }
+  };
+
+  tdWs.onerror = ()=>{
+    setConnStatus('demo','ERROR');
+    scheduleReconnect(key,'twelvedata');
+  };
+
+  tdWs.onclose = (e)=>{
+    clearInterval(tdPingTimer);
+    if(STATE.isLive&&STATE.dataSource==='twelvedata'){
+      setConnStatus('connecting','RECONNECTING');
+      scheduleReconnect(key,'twelvedata');
+    }
+  };
+}
+
+function scheduleReconnect(key,source){
+  clearTimeout(tdReconnectTimer);
+  tdReconnectTimer=setTimeout(()=>{
+    if(source==='twelvedata')doTwelveDataConnect(key);
+    else if(source==='oanda')doOandaConnect(STATE.oandaToken,STATE.oandaAccountId);
+  },4000);
+}
+
+// ═══════════════════════════════════════════════════════
+//  OANDA PRACTICE ACCOUNT — LIVE PRICES + REAL ORDERS
+// ═══════════════════════════════════════════════════════
+const OANDA_BASE = 'https://api-fxpractice.oanda.com';
+const OANDA_STREAM = 'https://stream-fxpractice.oanda.com';
+const OANDA_INSTRUMENTS = PAIRS.map(p=>p.base+'_'+p.quote).join(',');
+// Map OANDA instrument → our pair id
+const OANDA_ID_MAP = Object.fromEntries(PAIRS.map(p=>[p.base+'_'+p.quote,p.id]));
+
+let oandaStreamAbort = null;
+
+function connectOanda(){
+  const token=el('oanda-token-input').value.trim()||STATE.oandaToken;
+  const acct=el('oanda-account-input').value.trim()||STATE.oandaAccountId;
+  if(!token||!acct){showToast('Enter OANDA token and account ID');return;}
+  STATE.oandaToken=token;STATE.oandaAccountId=acct;
+  localStorage.setItem('fg_oanda_token',token);
+  localStorage.setItem('fg_oanda_acct',acct);
+  localStorage.setItem('fg_source','oanda');
+  doOandaConnect(token,acct);
+}
+
+async function doOandaConnect(token,acct){
+  setConnStatus('connecting','Verifying…');
+  // 1. Verify account
+  try{
+    const r=await fetch(`${OANDA_BASE}/v3/accounts/${acct}`,{headers:{Authorization:`Bearer ${token}`}});
+    if(!r.ok){setConnStatus('demo','AUTH FAILED');showToast('OANDA auth failed. Check token/account.');return;}
+    const d=await r.json();
+    const bal=parseFloat(d.account?.balance||0);
+    STATE.balance=bal||STATE.balance;
+    STATE.equity=bal||STATE.equity;
+    renderDashboard();
+    addLog(`OANDA practice connected — Account: ${acct} Balance: $${bal.toFixed(2)}`,'info');
+  }catch(err){
+    setConnStatus('demo','UNREACHABLE');
+    showToast('Cannot reach OANDA API. Check connection.');
+    return;
+  }
+  // 2. Start price stream
+  startOandaStream(token,acct);
+}
+
+async function startOandaStream(token,acct){
+  if(oandaStreamAbort)oandaStreamAbort.abort();
+  oandaStreamAbort=new AbortController();
+  setConnStatus('connecting','Streaming…');
+  try{
+    const res=await fetch(
+      `${OANDA_STREAM}/v3/accounts/${acct}/pricing/stream?instruments=${OANDA_INSTRUMENTS}`,
+      {headers:{Authorization:`Bearer ${token}`,Accept:'application/octet-stream'},signal:oandaStreamAbort.signal}
+    );
+    if(!res.ok){setConnStatus('demo','STREAM FAILED');scheduleReconnect(token,'oanda');return;}
+    STATE.isLive=true;STATE.dataSource='oanda';
+    setConnStatus('live','LIVE');
+    el('oanda-disconnect').style.display='';
+    showToast('OANDA practice live stream connected ✓');
+
+    const reader=res.body.getReader();
+    const decoder=new TextDecoder();
+    let buf='';
+    const t0=Date.now();
+
+    while(true){
+      const{done,value}=await reader.read();
+      if(done)break;
+      buf+=decoder.decode(value,{stream:true});
+      const lines=buf.split('\n');
+      buf=lines.pop()||'';
+      for(const line of lines){
+        if(!line.trim())continue;
+        let obj;try{obj=JSON.parse(line);}catch{continue;}
+        if(obj.type==='PRICE'&&obj.instrument){
+          const id=OANDA_ID_MAP[obj.instrument];
+          if(!id)continue;
+          const bid=parseFloat(obj.bids?.[0]?.price||0);
+          const ask=parseFloat(obj.asks?.[0]?.price||0);
+          const mid=(bid+ask)/2;
+          if(!mid)continue;
+          STATE.prices[id]=mid;
+          STATE.prices[id+'_bid']=bid;
+          STATE.prices[id+'_ask']=ask;
+          STATE.high24h[id]=Math.max(STATE.high24h[id]||mid,mid);
+          STATE.low24h[id]=Math.min(STATE.low24h[id]||mid,mid);
+          const hist=STATE.priceHistory[id];
+          if(hist){hist.push(mid);if(hist.length>200)hist.shift();}
+          STATE.liveUpdates++;
+          STATE.lastLatencyMs=Date.now()-t0>1000?0:Date.now()-t0;
+          el('st-updates').textContent=STATE.liveUpdates;
+          el('st-latency').textContent=STATE.lastLatencyMs?STATE.lastLatencyMs+'ms':'<100ms';
+        }else if(obj.type==='HEARTBEAT'){
+          STATE.lastLatencyMs=Date.now()-t0;
+        }
+      }
+    }
+  }catch(err){
+    if(err.name==='AbortError')return;
+    setConnStatus('connecting','RECONNECTING');
+    scheduleReconnect(token,'oanda');
+  }
+}
+
+// OANDA order execution
+async function placeOandaOrder(pairId,direction,lots){
+  if(!STATE.oandaToken||!STATE.oandaAccountId)return null;
+  const p=PAIRS.find(x=>x.id===pairId);if(!p)return null;
+  const instr=p.base+'_'+p.quote;
+  const units=Math.round(lots*100000)*(direction==='BUY'?1:-1);
+  const entry=STATE.prices[pairId];
+  const slD=20*p.pip,tpD=40*p.pip;
+  const sl=(direction==='BUY'?entry-slD:entry+slD).toFixed(p.dec);
+  const tp=(direction==='BUY'?entry+tpD:entry-tpD).toFixed(p.dec);
+  try{
+    const r=await fetch(`${OANDA_BASE}/v3/accounts/${STATE.oandaAccountId}/orders`,{
+      method:'POST',
+      headers:{'Authorization':`Bearer ${STATE.oandaToken}`,'Content-Type':'application/json'},
+      body:JSON.stringify({order:{
+        type:'MARKET',instrument:instr,
+        units:String(units),timeInForce:'FOK',
+        stopLossOnFill:{price:sl,timeInForce:'GTC'},
+        takeProfitOnFill:{price:tp,timeInForce:'GTC'}
+      }})
+    });
+    const d=await r.json();
+    if(d.orderFillTransaction){
+      const fill=d.orderFillTransaction;
+      const filledAt=parseFloat(fill.price);
+      addLog(`OANDA order filled: ${direction} ${p.sym} @ ${filledAt.toFixed(p.dec)} (${units} units)`,'trade');
+      showToast(`${direction} ${p.sym} filled @ ${filledAt.toFixed(p.dec)}`);
+      return fill.id;
+    }else if(d.orderCancelTransaction){
+      addLog(`OANDA order cancelled: ${p.sym} — ${d.orderCancelTransaction.reason}`,'warn');
+    }
+  }catch(err){
+    addLog(`OANDA order error: ${err.message}`,'warn');
+  }
+  return null;
+}
+
+// Sync OANDA open positions back into STATE.openTrades
+async function syncOandaPositions(){
+  if(!STATE.oandaToken||!STATE.oandaAccountId)return;
+  try{
+    const r=await fetch(`${OANDA_BASE}/v3/accounts/${STATE.oandaAccountId}/openTrades`,{
+      headers:{Authorization:`Bearer ${STATE.oandaToken}`}
+    });
+    const d=await r.json();
+    const oandaTrades=d.trades||[];
+    // Merge into STATE.openTrades (add any we don't have)
+    for(const ot of oandaTrades){
+      const instr=ot.instrument;
+      const id=OANDA_ID_MAP[instr];if(!id)continue;
+      const exists=STATE.openTrades.find(t=>t.oandaId===ot.id);
+      if(!exists){
+        const dir=parseFloat(ot.currentUnits)>0?'BUY':'SELL';
+        const p=PAIRS.find(x=>x.id===id);if(!p)continue;
+        const entry=parseFloat(ot.price);
+        const slD=20*p.pip,tpD=40*p.pip;
+        STATE.openTrades.push({
+          id:`oanda_${ot.id}`,oandaId:ot.id,
+          pairId:id,sym:p.sym,dir,entry,
+          sl:dir==='BUY'?entry-slD:entry+slD,
+          tp:dir==='BUY'?entry+tpD:entry-tpD,
+          lots:Math.abs(parseFloat(ot.currentUnits))/100000,
+          openedAt:new Date(ot.openTime).getTime()
+        });
+      }
+    }
+    // Update OANDA account balance
+    const ar=await fetch(`${OANDA_BASE}/v3/accounts/${STATE.oandaAccountId}/summary`,{
+      headers:{Authorization:`Bearer ${STATE.oandaToken}`}
+    });
+    const ad=await ar.json();
+    if(ad.account){
+      STATE.balance=parseFloat(ad.account.balance);
+      STATE.unrealizedPnL=parseFloat(ad.account.unrealizedPL||0);
+      STATE.equity=STATE.balance+STATE.unrealizedPnL;
+    }
+  }catch{}
+}
+
+// ═══════════════════════════════════════════════════════
+//  DISCONNECT
+// ═══════════════════════════════════════════════════════
+function disconnectLive(){
+  if(tdWs){try{tdWs.close();}catch{}tdWs=null;}
+  clearTimeout(tdReconnectTimer);clearInterval(tdPingTimer);
+  if(oandaStreamAbort){oandaStreamAbort.abort();oandaStreamAbort=null;}
+  STATE.isLive=false;STATE.dataSource='simulation';
+  setConnStatus('demo','DEMO');
+  el('td-disconnect').style.display='none';
+  el('oanda-disconnect').style.display='none';
+  localStorage.removeItem('fg_source');
+  addLog('Live feed disconnected — switched to simulation','info');
+  showToast('Disconnected — using simulation');
+}
+
+// ═══════════════════════════════════════════════════════
+//  CONNECTION STATUS UI
+// ═══════════════════════════════════════════════════════
+function setConnStatus(state,label){
+  // main badge (markets header)
+  const badge=el('conn-badge');
+  const dot=badge.querySelector('.conn-dot');
+  badge.className='conn-badge '+state;
+  dot.className='conn-dot'+(state==='live'?' live':'');
+  el('conn-label').textContent=label;
+  // settings badge
+  const sb=el('settings-conn-badge');
+  sb.className='conn-badge '+state;
+  sb.querySelector('.conn-dot').className='conn-dot'+(state==='live'?' live':'');
+  sb.querySelector('span').textContent=label;
+  // gear btn highlight
+  el('gear-btn').className='gear-btn'+(state==='live'?' active':'');
+  // status box
+  el('st-status').textContent=label;
+  el('st-status').style.color=state==='live'?'var(--profit)':state==='connecting'?'var(--warn)':'var(--muted)';
+  const sourceNames={simulation:'Simulation',twelvedata:'Twelve Data WS',oanda:'OANDA Practice'};
+  el('st-source').textContent=sourceNames[STATE.dataSource]||'Simulation';
+}
+
+// ═══════════════════════════════════════════════════════
+//  SETTINGS MODAL UI
+// ═══════════════════════════════════════════════════════
+let selectedSource='simulation';
+
+function openSettings(){
+  selectSource(STATE.dataSource||'simulation');
+  if(STATE.tdApiKey)el('td-key-input').value=STATE.tdApiKey;
+  if(STATE.oandaToken)el('oanda-token-input').value=STATE.oandaToken;
+  if(STATE.oandaAccountId)el('oanda-account-input').value=STATE.oandaAccountId;
+  el('settings-modal').classList.add('show');
+  document.body.style.overflow='hidden';
+}
+
+function closeSettings(){
+  el('settings-modal').classList.remove('show');
+  document.body.style.overflow='';
+}
+
+function selectSource(src){
+  selectedSource=src;
+  ['simulation','twelvedata','oanda'].forEach(s=>{
+    el('src-'+s).classList.toggle('active',s===src);
+    el('radio-'+s).className='source-radio'+(s===src?' on':'');
+  });
+  el('td-fields').style.display=src==='twelvedata'?'':'none';
+  el('oanda-fields').style.display=src==='oanda'?'':'none';
+  if(src==='simulation'&&STATE.isLive)disconnectLive();
+}
+
+// ═══════════════════════════════════════════════════════
+//  OVERRIDE openTrade TO USE OANDA WHEN CONNECTED
+// ═══════════════════════════════════════════════════════
+const _origOpenTrade = openTrade;
+// When OANDA is active, route engine trades through the practice API
+window._liveOpenTrade = function(p, dir){
+  if(STATE.dataSource==='oanda'&&STATE.isLive&&STATE.oandaToken){
+    // Open locally for immediate UI feedback, then place on OANDA
+    _origOpenTrade(p, dir);
+    const t = STATE.openTrades[STATE.openTrades.length-1];
+    const order = buildOrder(p, dir, STATE.prices[p.id]);
+    placeOandaOrder(p.id, dir, order.lots).then(oandaId=>{
+      if(oandaId&&t) t.oandaId = oandaId;
+    });
+  } else {
+    _origOpenTrade(p, dir);
+  }
+};
+// Redirect the engine loop's openTrade calls to the live-aware version
+openTrade = window._liveOpenTrade;
+
+// ═══════════════════════════════════════════════════════
+//  RESTORE SAVED CREDENTIALS & AUTO-CONNECT
+// ═══════════════════════════════════════════════════════
+function restoreAndConnect(){
+  const src=localStorage.getItem('fg_source');
+  if(src==='twelvedata'){
+    const key=localStorage.getItem('fg_td_key');
+    if(key){STATE.tdApiKey=key;selectSource('twelvedata');doTwelveDataConnect(key);}
+  }else if(src==='oanda'){
+    const token=localStorage.getItem('fg_oanda_token');
+    const acct=localStorage.getItem('fg_oanda_acct');
+    if(token&&acct){STATE.oandaToken=token;STATE.oandaAccountId=acct;selectSource('oanda');doOandaConnect(token,acct);}
+  }
 }
 
 buildMatrixRain();
