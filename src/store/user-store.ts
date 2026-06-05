@@ -9,6 +9,8 @@ interface UserPreferences {
   haptics: boolean;
 }
 
+export type DataSource = 'simulation' | 'twelvedata' | 'oanda';
+
 interface UserState {
   isAuthenticated: boolean;
   userId: string;
@@ -18,9 +20,17 @@ interface UserState {
   joinedAt: number;
   preferences: UserPreferences;
 
+  /** Live data source selection */
+  dataSource: DataSource;
+  tdApiKey: string;
+  oandaToken: string;
+  oandaAccountId: string;
+
   login: (name: string, email: string) => void;
   logout: () => void;
   updatePreferences: (prefs: Partial<UserPreferences>) => void;
+  setDataSource: (src: DataSource) => void;
+  setApiCredentials: (creds: { tdApiKey?: string; oandaToken?: string; oandaAccountId?: string }) => void;
 }
 
 export const useUserStore = create<UserState>((set) => ({
@@ -38,6 +48,11 @@ export const useUserStore = create<UserState>((set) => ({
     notifications: true,
     haptics: true,
   },
+
+  dataSource: 'simulation',
+  tdApiKey: '',
+  oandaToken: '',
+  oandaAccountId: '',
 
   login: (name, email) =>
     set({
@@ -60,4 +75,8 @@ export const useUserStore = create<UserState>((set) => ({
     set((s) => ({
       preferences: { ...s.preferences, ...prefs },
     })),
+
+  setDataSource: (dataSource) => set({ dataSource }),
+
+  setApiCredentials: (creds) => set((s) => ({ ...s, ...creds })),
 }));
