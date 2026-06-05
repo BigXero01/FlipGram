@@ -42,7 +42,8 @@
           "merchantIdentifier": "merchant.com.flipgram.app",
           "enableGooglePay": false
         }
-      ]
+      ],
+      "expo-asset"
     ],
     "experiments": {
       "typedRoutes": true
